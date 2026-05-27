@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Join TCloud{% endblock %}
+{% block body %}
+<main class="auth-page">
+    <section class="auth-panel">
+        <div class="logo">
+            <div class="brand-mark">T</div>
+            <div>
+                <h1 style="font-size: 1.5rem; margin: 0;">Create Account</h1>
+                <p class="eyebrow" style="font-size: 0.6rem;">Powered by TCloud MTProto</p>
+            </div>
+        </div>
+        <form method="post" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label>Username</label>
+                <input type="text" name="username" minlength="3" autocomplete="username" placeholder="johndoe" required>
+            </div>
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" minlength="8" autocomplete="new-password" placeholder="••••••••" required>
+            </div>
+            {% if captcha_question %}
+            <div class="form-group">
+                <label>Security Check: {{ captcha_question }}</label>
+                <input type="text" name="captcha" inputmode="numeric" autocomplete="off" required>
+            </div>
+            {% endif %}
+            <button class="primary-btn" type="submit">Create account</button>
+        </form>
+        <p style="text-align: center; color: var(--muted); font-size: 0.9rem;">
+            Already have an account? <a href="{{ url_for('auth.login') }}" style="color: var(--blue); font-weight: 700;">Sign in</a>
+        </p>
+    </section>
+</main>
+{% endblock %}

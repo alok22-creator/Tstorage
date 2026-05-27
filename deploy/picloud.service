@@ -1,0 +1,17 @@
+[Unit]
+Description=TCloud Flask Production Service
+After=network.target
+
+[Service]
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/home/ubuntu/tcloud
+EnvironmentFile=/home/ubuntu/tcloud/.env
+ExecStart=/home/ubuntu/tcloud/venv/bin/gunicorn -c gunicorn_config.py app:app
+Restart=always
+RestartSec=5
+# Allow long running requests (uploads)
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

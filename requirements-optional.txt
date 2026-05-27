@@ -1,0 +1,4 @@
+# Optional Telethon speedup.
+# On Windows this may need Microsoft C++ Build Tools if a wheel is unavailable.
+# PiCloud works without it; install only on systems where it builds cleanly.
+cryptg

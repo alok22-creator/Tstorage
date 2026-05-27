@@ -1,0 +1,158 @@
+{% extends "base.html" %}
+{% block title %}Admin - TCloud{% endblock %}
+{% block body %}
+{% include "partials/sidebar.html" %}
+<main class="content">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">Admin command center</p>
+            <h1>System overview {% if session.get('is_owner') %}<span class="owner-badge" title="System Owner">👑</span>{% endif %}</h1>
+        </div>
+        <form class="search-box" method="get" action="{{ url_for('admin.dashboard') }}">
+            <input type="search" name="q" value="{{ query }}" placeholder="Search users">
+            <input type="search" name="file_q" value="{{ file_query }}" placeholder="Search files globally">
+            <button type="submit">Search</button>
+        </form>
+    </header>
+
+    <section class="stats-grid admin-stats">
+        <div class="stat"><span>Total users</span><strong>{{ stats.total_users }}</strong><small>{{ stats.banned_users }} banned</small></div>
+        <div class="stat"><span>Total files</span><strong>{{ stats.total_files }}</strong><small>All accounts</small></div>
+        <div class="stat"><span>Total storage</span><strong>{{ format_bytes(stats.total_storage) }}</strong><small>Telegram-backed</small></div>
+    </section>
+
+    <section class="section-block telegram-panel">
+        <div>
+            <h2>Telegram owner session</h2>
+            {% if telegram_status.authorized %}
+                <p class="status-ok">Connected as {{ telegram_status.name or telegram_status.username or 'Telegram user' }}</p>
+            {% else %}
+                <p class="status-warn">Not connected. TCloud needs the owner's MTProto session before uploads work.</p>
+                {% if telegram_status.error %}<small>{{ telegram_status.error }}</small>{% endif %}
+            {% endif %}
+        </div>
+        <div class="split-actions">
+            <form method="post" action="{{ url_for('admin.telegram_send_code') }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="tel" name="phone" placeholder="+15551234567" required>
+                <button class="icon-btn" type="submit">Send code</button>
+            </form>
+            <form method="post" action="{{ url_for('admin.telegram_complete_login') }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="code" placeholder="Login code" required>
+                <input type="password" name="password" placeholder="2FA password if enabled">
+                <button class="primary-btn" type="submit">Connect</button>
+            </form>
+        </div>
+    </section>
+
+    <section class="section-block">
+        <h2>Largest users</h2>
+        <div class="recent-row">
+            {% for user in largest_users %}
+            <div class="recent-card glass">
+                <span>{{ user.username }}</span>
+                <small>{{ format_bytes(user.storage_used_bytes) }} used / {{ 'Unlimited' if user.storage_limit_gb < 0 else user.storage_limit_gb ~ ' GB' }} / {{ user.storage_chat or default_storage_chat }}</small>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="section-block">
+        <h2>User management</h2>
+        <div class="file-table admin-table">
+            <div class="file-row head"><span>User</span><span>Usage</span><span>Role</span><span>Controls</span></div>
+            {% for user in users %}
+            <div class="file-row">
+                <span>
+                    {{ user.username }}
+                    {% if user.role == 'owner' %}<span class="mini-badge owner" title="System Owner">OWNER</span>{% elif user.role == 'admin' %}<span class="mini-badge admin">ADMIN</span>{% endif %}
+                    <small>{{ user.email }} / {{ user.file_count }} files / {{ user.storage_chat or default_storage_chat }}</small>
+                </span>
+                <span>{{ format_bytes(user.storage_used_bytes) }}<small>{{ 'Unlimited' if user.storage_limit_gb < 0 else user.storage_limit_gb ~ ' GB limit' }}</small></span>
+                <span>{{ user.role }}{% if user.is_banned %}<small class="danger-text">banned</small>{% endif %}</span>
+                <span class="actions admin-actions">
+                    <form method="post" action="{{ url_for('admin.update_quota', user_id=user.id) }}" class="inline-form compact">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="number" step="0.1" min="0.1" name="storage_limit_gb" value="{{ user.storage_limit_gb if user.storage_limit_gb > 0 else 2 }}">
+                        <label class="checkline"><input type="checkbox" name="unlimited" {{ 'checked' if user.storage_limit_gb < 0 else '' }}> Unlimited</label>
+                        <button class="icon-btn" type="submit">Quota</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.update_storage_chat', user_id=user.id) }}" class="inline-form compact">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="storage_chat" value="{{ user.storage_chat or '' }}" placeholder="{{ default_storage_chat }}">
+                        <button class="icon-btn" type="submit">Storage</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.update_role', user_id=user.id) }}" class="inline-form compact">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <select name="role">
+                            <option value="user" {{ 'selected' if user.role == 'user' else '' }}>User</option>
+                            <option value="admin" {{ 'selected' if user.role == 'admin' else '' }}>Admin</option>
+                        </select>
+                        <button class="icon-btn" type="submit">Role</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.toggle_ban', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="danger-btn" type="submit">{{ 'Unban' if user.is_banned else 'Ban' }}</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.reset_usage', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="icon-btn" type="submit">Recalc</button>
+                    </form>
+                    <form method="post" action="{{ url_for('admin.delete_user', user_id=user.id) }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="danger-btn" type="submit">Delete</button>
+                    </form>
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="section-block">
+        <h2>Global files</h2>
+        <div class="file-table">
+            <div class="file-row head"><span>File</span><span>Owner</span><span>Size</span><span>Admin actions</span></div>
+            {% for file in files %}
+            <div class="file-row">
+                <span>{{ file.filename }}<small>{{ file.uploaded_at }}</small></span>
+                <span>{{ file.username }}<small>{{ file.telegram_chat_id or default_storage_chat }}</small></span>
+                <span>{{ format_bytes(file.file_size) }}</span>
+                <span class="actions">
+                    <form method="post" action="{{ url_for('admin.delete_file', file_id=file.id) }}" class="inline-form compact">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <label class="checkline"><input type="checkbox" name="remove_remote"> Telegram too</label>
+                        <button class="danger-btn" type="submit">Delete</button>
+                    </form>
+                </span>
+            </div>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="section-block two-column">
+        <div>
+            <h2>Upload statistics</h2>
+            <div class="mini-chart">
+                {% for day in upload_stats|reverse %}
+                    {% set bar_height = 12 + (day.uploads * 8) %}
+                    <div class="dynamic-height" data-height="{{ bar_height }}px" title="{{ day.day }}: {{ day.uploads }}"></div>
+                {% endfor %}
+            </div>
+        </div>
+        <div>
+            <h2>Recent activity</h2>
+            <div class="log-list">
+                {% for log in logs %}
+                    <div><strong>{{ log.action }}</strong> {{ log.filename or '' }} <small>{{ log.username or 'system' }} / {{ log.created_at }}</small></div>
+                {% endfor %}
+            </div>
+        </div>
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelectorAll('.dynamic-height').forEach(el => el.style.height = el.dataset.height);
+</script>
+{% endblock %}

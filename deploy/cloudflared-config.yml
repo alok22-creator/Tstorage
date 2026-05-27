@@ -1,0 +1,7 @@
+tunnel: tcloud
+credentials-file: /home/pi/.cloudflared/<tunnel-id>.json
+
+ingress:
+  - hostname: cloud.example.com
+    service: http://localhost:5000
+  - service: http_status:404

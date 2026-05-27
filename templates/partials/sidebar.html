@@ -1,0 +1,26 @@
+<aside class="sidebar">
+    <a class="logo" href="{{ url_for('files.dashboard') }}">
+        <span class="brand-mark">T</span>
+        <span>TCloud</span>
+    </a>
+    <nav>
+        <a class="nav-item {{ 'active' if request.endpoint == 'files.dashboard' else '' }}" href="{{ url_for('files.dashboard') }}">
+            <span>📂</span>
+            <span>My Files</span>
+        </a>
+        <a class="nav-item {{ 'active' if request.endpoint == 'files.profile' else '' }}" href="{{ url_for('files.profile') }}">
+            <span>👤</span>
+            <span>Profile</span>
+        </a>
+        {% if session.get("is_admin") %}
+            <a class="nav-item {{ 'active' if request.endpoint and request.endpoint.startswith('admin.') else '' }}" href="{{ url_for('admin.dashboard') }}">
+                <span>🛠️</span>
+                <span>Admin</span>
+            </a>
+        {% endif %}
+    </nav>
+    <form method="post" action="{{ url_for('auth.logout') }}" class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="ghost-btn" type="submit">Logout</button>
+    </form>
+</aside>

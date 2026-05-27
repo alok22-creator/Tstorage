@@ -1,0 +1,161 @@
+{% extends "base.html" %}
+{% block title %}My Drive - TCloud{% endblock %}
+{% block body %}
+{% include "partials/sidebar.html" %}
+<main class="content">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">Cloud Storage • TCloud MTProto</p>
+            <h1>My Drive {% if session.get('is_owner') %}<span class="owner-badge" title="System Owner">👑</span>{% endif %}</h1>
+        </div>
+        <form class="search-box" method="get" action="{{ url_for('files.dashboard') }}">
+            {% if current_folder %}<input type="hidden" name="folder_id" value="{{ current_folder.id }}">{% endif %}
+            <input type="search" name="q" value="{{ query }}" placeholder="Search files and documents">
+            <select name="sort">
+                <option value="date" {{ 'selected' if sort == 'date' else '' }}>Date</option>
+                <option value="name" {{ 'selected' if sort == 'name' else '' }}>Name</option>
+                <option value="size" {{ 'selected' if sort == 'size' else '' }}>Size</option>
+            </select>
+            <button type="submit">Search</button>
+        </form>
+    </header>
+
+    <section class="stats-grid">
+        <div class="stat">
+            <span>Storage Used</span>
+            <strong>{{ format_bytes(used) }}</strong>
+            {% if quota %}
+                {% set usage_percent = ((used / quota) * 100) | round(1) %}
+                <div class="meter"><span class="dynamic-width" data-width="{{ usage_percent }}%"></span></div>
+                <small>{{ format_bytes(quota) }} total capacity</small>
+            {% else %}
+                <div class="meter"><span style="width: 100%"></span></div>
+                <small>Unlimited storage</small>
+            {% endif %}
+        </div>
+        <div class="stat">
+            <span>Files</span>
+            <strong>{{ total }}</strong>
+            <small>Stored in {{ current_folder.name if current_folder else 'Root' }}</small>
+        </div>
+        <div class="stat">
+            <span>Recent Activity</span>
+            <strong>{{ recent|length }}</strong>
+            <small>New uploads this week</small>
+        </div>
+    </section>
+
+    <section class="upload-band">
+        <form id="uploadForm" class="dropzone" action="{{ url_for('files.upload') }}" method="post" enctype="multipart/form-data" data-folder-id="{{ current_folder.id if current_folder else '' }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% if current_folder %}<input type="hidden" name="folder_id" value="{{ current_folder.id }}">{% endif %}
+            <input id="fileInput" type="file" name="file" hidden>
+            <div class="drop-icon">☁️</div>
+            <h2>Click or drag files to upload</h2>
+            <p>Target: {{ current_folder.name if current_folder else 'My Drive' }}</p>
+            <div class="progress" id="progressContainer">
+                <span id="uploadProgress"></span>
+            </div>
+        </form>
+    </section>
+
+    <section class="section-block">
+        <div class="section-header">
+            <h2>{{ current_folder.name if current_folder else 'Files and Folders' }}</h2>
+            <form method="post" action="{{ url_for('files.create_folder') }}" class="inline-form">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% if current_folder %}<input type="hidden" name="parent_id" value="{{ current_folder.id }}">{% endif %}
+                <input type="text" name="name" placeholder="Folder Name" required style="max-width: 150px; background: var(--panel-2); border: 1px solid var(--line); color: var(--text); padding: 0.5rem; border-radius: 8px;">
+                <button class="icon-btn" type="submit">+ New Folder</button>
+            </form>
+        </div>
+
+        <div class="file-table">
+            <div class="file-row head">
+                <span>Name</span>
+                <span>Size</span>
+                <span>Uploaded</span>
+                <span>Actions</span>
+            </div>
+
+            {% if current_folder %}
+            <div class="file-row">
+                <a class="file-name" href="{{ url_for('files.dashboard', folder_id=current_folder.parent_id if current_folder.parent_id else None) }}">
+                    <span class="file-icon">⤴️</span>
+                    .. (Parent Directory)
+                </a>
+                <span>-</span>
+                <span>-</span>
+                <span>-</span>
+            </div>
+            {% endif %}
+
+            {% for folder in folders %}
+            <div class="file-row">
+                <a class="file-name" href="{{ url_for('files.dashboard', folder_id=folder.id) }}">
+                    <span class="file-icon">📁</span>
+                    {{ folder.name }}
+                </a>
+                <span>Folder</span>
+                <span>{{ folder.created_at }}</span>
+                <div class="actions">
+                    <form method="post" action="{{ url_for('files.rename_folder', folder_id=folder.id) }}" class="inline-form" style="display:none;" id="rename-f-{{ folder.id }}">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <input type="text" name="name" value="{{ folder.name }}" required>
+                        <button class="icon-btn" type="submit">Save</button>
+                    </form>
+                    <button class="icon-btn" onclick="document.getElementById('rename-f-{{ folder.id }}').style.display='flex'; this.style.display='none'">Rename</button>
+                </div>
+            </div>
+            {% endfor %}
+
+            {% for file in files %}
+            <div class="file-row">
+                <div class="file-name">
+                    {% if file.mime_type and file.mime_type.startswith("image/") %}
+                        <img src="{{ url_for('files.preview', file_id=file.id) }}" alt="" loading="lazy">
+                    {% else %}
+                        <span class="file-icon">{{ file_icon(file) }}</span>
+                    {% endif %}
+                    {{ file.filename }}
+                </div>
+                <span>{{ format_bytes(file.file_size) }}</span>
+                <span>{{ file.uploaded_at }}</span>
+                <div class="actions">
+                    <a class="icon-btn" href="{{ url_for('files.preview', file_id=file.id) }}" target="_blank">Preview</a>
+                    <a class="icon-btn" href="{{ url_for('files.download', file_id=file.id) }}">Download</a>
+                    <form method="post" action="{{ url_for('files.delete', file_id=file.id) }}" style="display: inline;">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                        <button class="danger-btn" type="submit" onclick="return confirm('Delete this file?')">Delete</button>
+                    </form>
+                </div>
+            </div>
+            {% else %}
+                {% if not folders %}
+                    <div class="empty-state">
+                        <div style="font-size: 3rem; margin-bottom: 1rem;">📭</div>
+                        <h3>Your drive is empty</h3>
+                        <p>Upload files to sync them with your private Telegram storage.</p>
+                    </div>
+                {% endif %}
+            {% endfor %}
+        </div>
+
+        {% if total > per_page %}
+        <div class="pagination">
+            {% if page > 1 %}
+                <a class="icon-btn" href="{{ url_for('files.dashboard', q=query, folder_id=current_folder.id if current_folder else None, sort=sort, order=order, page=page-1) }}">Previous</a>
+            {% endif %}
+            {% if total > page * per_page %}
+                <a class="icon-btn" href="{{ url_for('files.dashboard', q=query, folder_id=current_folder.id if current_folder else None, sort=sort, order=order, page=page+1) }}">Next</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </section>
+</main>
+{% endblock %}
+{% block scripts %}
+<script>
+    document.querySelectorAll('.dynamic-width').forEach(el => el.style.width = el.dataset.width);
+</script>
+{% endblock %}

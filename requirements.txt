@@ -1,0 +1,9 @@
+Flask==3.0.3
+Flask-Bcrypt==1.0.1
+Flask-WTF==1.2.1
+Telethon>=1.36,<2.0
+python-dotenv==1.0.1
+gunicorn==22.0.0
+gevent==24.2.1
+cryptg
+

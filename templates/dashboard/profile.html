@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Profile - TCloud{% endblock %}
+{% block body %}
+{% include "partials/sidebar.html" %}
+<main class="content narrow">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">Account</p>
+            <h1>Profile settings</h1>
+        </div>
+    </header>
+    <section class="settings-panel">
+        <form method="post" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <label>Username
+                <input type="text" value="{{ user.username }}" disabled>
+            </label>
+            <label>Email
+                <input type="email" value="{{ user.email }}" disabled>
+            </label>
+            <label>Storage
+                <input type="text" value="{{ format_bytes(used) }} used of {{ format_bytes(quota) if quota else 'unlimited storage' }}" disabled>
+            </label>
+            <button class="primary-btn" type="submit">Save profile</button>
+        </form>
+    </section>
+</main>
+{% endblock %}

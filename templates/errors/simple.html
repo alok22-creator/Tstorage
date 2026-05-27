@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} - TCloud{% endblock %}
+{% block body %}
+<main class="auth-page">
+    <section class="auth-panel">
+        <div class="brand-lockup">
+            <div class="brand-mark">T</div>
+            <div>
+                <h1>{{ title }}</h1>
+                <p>{{ message }}</p>
+            </div>
+        </div>
+        <p class="muted-link"><a href="{{ url_for('files.dashboard') }}">Return to dashboard</a></p>
+    </section>
+</main>
+{% endblock %}

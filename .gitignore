@@ -1,0 +1,10 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+*.sqlite3
+*.session
+*.session-journal
+uploads/*
+!uploads/.gitkeep
+database/*.sqlite3

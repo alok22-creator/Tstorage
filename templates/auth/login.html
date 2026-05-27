@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Sign In - TCloud{% endblock %}
+{% block body %}
+<main class="auth-page">
+    <section class="auth-panel">
+        <div class="logo">
+            <div class="brand-mark">T</div>
+            <div>
+                <h1 style="font-size: 1.5rem; margin: 0;">TCloud</h1>
+                <p class="eyebrow" style="font-size: 0.6rem;">High-Performance MTProto Storage</p>
+            </div>
+        </div>
+        <form method="post" class="auth-form">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="form-group">
+                <label>Email Address</label>
+                <input type="email" name="email" autocomplete="email" placeholder="you@example.com" required>
+            </div>
+            <div class="form-group">
+                <label>Password</label>
+                <input type="password" name="password" autocomplete="current-password" placeholder="••••••••" required>
+            </div>
+            <button class="primary-btn" type="submit">Access Drive</button>
+        </form>
+        <p style="text-align: center; color: var(--muted); font-size: 0.9rem;">
+            Don't have an account? <a href="{{ url_for('auth.signup') }}" style="color: var(--blue); font-weight: 700;">Sign up</a>
+        </p>
+    </section>
+</main>
+{% endblock %}
