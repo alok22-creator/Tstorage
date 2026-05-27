@@ -5,9 +5,9 @@ After=network.target
 [Service]
 User=ubuntu
 Group=ubuntu
-WorkingDirectory=/home/ubuntu/tcloud
-EnvironmentFile=/home/ubuntu/tcloud/.env
-ExecStart=/home/ubuntu/tcloud/venv/bin/gunicorn -c gunicorn_config.py app:app
+WorkingDirectory=/home/ubuntu/Tstorage
+EnvironmentFile=/home/ubuntu/Tstorage/.env
+ExecStart=/home/ubuntu/Tstorage/venv/bin/gunicorn -c gunicorn_config.py app:app
 Restart=always
 RestartSec=5
 # Allow long running requests (uploads)
