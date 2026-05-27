@@ -57,8 +57,8 @@ TCloud is designed for Ubuntu Server on AWS.
 
 1. **Clone & Setup**:
    ```bash
-   git clone https://github.com/alok22-creator/TCloud.git
-   cd TCloud
+   git clone https://github.com/alok22-creator/Tstorage.git
+   cd Tstorage
    ./setup.sh # Or manual pip install
    ```
 
